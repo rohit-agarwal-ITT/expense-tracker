@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -27,6 +27,9 @@ import { AuthService } from '../../core/services/auth.service';
               id="email"
               name="email"
               [(ngModel)]="email"
+              #emailInput
+              (animationstart)="onAutofillAnimation($event)"
+              autocomplete="username"
               required
               class="form-control"
               placeholder="Enter your email">
@@ -40,6 +43,9 @@ import { AuthService } from '../../core/services/auth.service';
                 id="password"
                 name="password"
                 [(ngModel)]="password"
+                #passwordInput
+                (animationstart)="onAutofillAnimation($event)"
+                autocomplete="current-password"
                 required
                 class="form-control"
                 placeholder="Enter your password">
@@ -60,7 +66,7 @@ import { AuthService } from '../../core/services/auth.service';
             <button
               type="submit"
               class="auth-btn-primary"
-              [disabled]="!loginForm.form.valid || loading">
+              [disabled]="(!loginForm.form.valid && !autofilled) || loading">
               <span *ngIf="loading">⏳</span>
               <span *ngIf="!loading">Sign In</span>
             </button>
@@ -74,21 +80,47 @@ import { AuthService } from '../../core/services/auth.service';
         <div *ngIf="error" class="auth-error">{{ error }}</div>
       </div>
     </div>
-  `
+  `,
+  styles: [`
+    /* Chrome hides autofilled values from JS until the user interacts; these
+       no-op animations let us detect the :-webkit-autofill state instead. */
+    @keyframes authAutofillStart { from { outline-color: inherit; } to { outline-color: inherit; } }
+    @keyframes authAutofillCancel { from { outline-color: inherit; } to { outline-color: inherit; } }
+    input:-webkit-autofill { animation-name: authAutofillStart; animation-duration: 1ms; }
+    input:not(:-webkit-autofill) { animation-name: authAutofillCancel; animation-duration: 1ms; }
+  `]
 })
 export class LoginComponent {
+  @ViewChild('emailInput') emailInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('passwordInput') passwordInput?: ElementRef<HTMLInputElement>;
+
   email: string = '';
   password: string = '';
   loading: boolean = false;
   error: string = '';
   showPassword: boolean = false;
+  autofilled: boolean = false;
+  private autofilledFields = new Set<string>();
 
   constructor(
     private authService: AuthService,
     private router: Router
   ) {}
 
+  onAutofillAnimation(event: AnimationEvent) {
+    const field = (event.target as HTMLInputElement).name;
+    if (event.animationName.endsWith('authAutofillStart')) {
+      this.autofilledFields.add(field);
+    } else if (event.animationName.endsWith('authAutofillCancel')) {
+      this.autofilledFields.delete(field);
+    }
+    this.autofilled = this.autofilledFields.has('email') && this.autofilledFields.has('password');
+  }
+
   async signIn() {
+    this.email = this.email || this.emailInput?.nativeElement.value || '';
+    this.password = this.password || this.passwordInput?.nativeElement.value || '';
+
     if (!this.email || !this.password) {
       this.error = 'Please enter both email and password';
       return;

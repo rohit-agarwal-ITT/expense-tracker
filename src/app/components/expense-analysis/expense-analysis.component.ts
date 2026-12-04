@@ -92,6 +92,10 @@ export class ExpenseAnalysisComponent implements OnInit, OnDestroy {
   // Sorting options
   sortBy: 'percentage' | 'transactionCount' | 'average' | 'name' = 'percentage';
   sortOrder: 'asc' | 'desc' = 'desc';
+
+  // Monthly breakdown shows only the latest months until the category is expanded
+  readonly visibleMonthsLimit = 6;
+  expandedCategoryIds = new Set<string>();
   
   // Performance optimization: Cached values
   private cachedFilteredExpenses: Expense[] | null = null;
@@ -470,6 +474,26 @@ export class ExpenseAnalysisComponent implements OnInit, OnDestroy {
     
     // Update pre-computed top categories with trends after sorting
     this.updateTopCategoriesWithTrends();
+  }
+
+  isCategoryExpanded(categoryId: string): boolean {
+    return this.expandedCategoryIds.has(categoryId);
+  }
+
+  toggleCategoryExpanded(categoryId: string, event?: Event) {
+    event?.stopPropagation();
+    if (this.expandedCategoryIds.has(categoryId)) {
+      this.expandedCategoryIds.delete(categoryId);
+    } else {
+      this.expandedCategoryIds.add(categoryId);
+    }
+    this.cdr.markForCheck();
+  }
+
+  getVisibleMonths(analysis: CategoryAnalysis): MonthlyData[] {
+    return this.isCategoryExpanded(analysis.category.id)
+      ? analysis.monthlyBreakdown
+      : analysis.monthlyBreakdown.slice(0, this.visibleMonthsLimit);
   }
 
   onSortChange() {

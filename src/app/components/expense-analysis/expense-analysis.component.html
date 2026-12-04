@@ -410,8 +410,7 @@
               [title]="sortOrder === 'asc' ? 'Ascending - Click for Descending' : 'Descending - Click for Ascending'">
               <span class="sort-arrow" [class.asc]="sortOrder === 'asc'">▼</span>
             </button>
-          </div>
-        </div>
+          </div>        </div>
       </div>
     </div>
     <!-- Normal Category Analysis -->
@@ -466,8 +465,8 @@
         <div class="monthly-breakdown" *ngIf="analysis.monthlyBreakdown.length > 0">
           <h4>Monthly Breakdown</h4>
           <div class="monthly-chart">
-            <div class="month-item clickable-month" 
-                 *ngFor="let month of analysis.monthlyBreakdown"
+            <div class="month-item"
+                 *ngFor="let month of getVisibleMonths(analysis)"
                  (click)="showMonthlyExpenses(analysis, month); $event.stopPropagation()"
                  title="Click to view expenses for {{ month.month }} {{ month.year }}">
               <div class="month-header">
@@ -475,17 +474,25 @@
                 <span class="month-amount"><app-indian-currency [amount]="month.amount"></app-indian-currency></span>
               </div>
               <div class="month-bar">
-                <div class="bar-fill" 
-                     [style.width.%]="(month.amount / analysis.totalAmount) * 100"
+                <div class="bar-fill"
+                     [style.width.%]="month.percentage"
                      [style.background-color]="analysis.category.color || '#999'">
                 </div>
               </div>
               <div class="month-details">
                 <span class="month-count">{{ month.expenseCount }} transactions</span>
-                <span class="month-percentage">{{ ((month.amount / analysis.totalAmount) * 100) | number:'1.1-1' }}%</span>
+                <span class="month-percentage">{{ month.percentage | number:'1.1-1' }}%</span>
               </div>
             </div>
           </div>
+          <button type="button"
+                  class="show-more-months"
+                  *ngIf="analysis.monthlyBreakdown.length > visibleMonthsLimit"
+                  (click)="toggleCategoryExpanded(analysis.category.id, $event)">
+            {{ isCategoryExpanded(analysis.category.id)
+                ? 'Show less'
+                : 'Show all ' + analysis.monthlyBreakdown.length + ' months' }}
+          </button>
         </div>
       </div>
     </div>
